@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: blackout-roleplay-store
+    runtime: static
+    buildCommand: echo "Static storefront ready"
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: true

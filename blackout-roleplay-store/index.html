@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#08060d" />
+  <meta name="description" content="BLACKOUT ROLEPLAY — premium FiveM packages, memberships, vehicles and more." />
+  <title>BLACKOUT ROLEPLAY — Official Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="announcement"><span class="pulse"></span> BLACKOUT ROLEPLAY STORE <span class="announce-divider">/</span> PREMIUM CITY ACCESS</div>
+  <header class="topbar">
+    <a class="brand" href="#top"><img src="assets/blackout-logo.webp" alt="BLACKOUT ROLEPLAY logo"><span>BLACKOUT <b>ROLEPLAY</b><small>OFFICIAL CITY STORE</small></span></a>
+    <nav class="desktop-nav"><a href="#departments">STORE</a><a href="#rewards">REWARDS</a><a href="#support">SUPPORT</a></nav>
+    <button class="cart-trigger" id="open-cart">CART <span id="cart-count">0</span></button>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-grid"></div><div class="hero-glow"></div>
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> WELCOME TO THE CITY</div>
+        <h1>MAKE YOUR<br><em>MARK.</em></h1>
+        <p>Build your legacy. Upgrade your experience.<br>Everything you need to own your place in BLACKOUT.</p>
+        <div class="hero-actions"><a class="primary-btn" href="#departments">EXPLORE THE STORE <span>↗</span></a><a class="text-link" href="#vip">VIEW VIP MEMBERSHIPS</a></div>
+        <div class="hero-stats"><div><strong>01</strong><span>YOUR CITY<br>YOUR LEGACY</span></div><i></i><div><strong>24/7</strong><span>STORE<br>ACCESS</span></div><i></i><div><strong>VIP</strong><span>LEVEL UP<br>YOUR LIFE</span></div></div>
+      </div>
+      <div class="hero-emblem"><div class="emblem-ring"><img src="assets/blackout-logo.webp" alt="Blackout Roleplay emblem"></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><span class="emblem-caption">ALL IN. ALL BLACKOUT.</span></div>
+      <div class="hero-bottom">BLACKOUT ROLEPLAY <span>—</span> LOYALTY OVER EVERYTHING</div>
+    </section>
+
+    <section class="trust-strip"><div><b>✦</b><span><strong>SECURE CHECKOUT</strong><small>Payments powered by Tebex</small></span></div><div><b>ϟ</b><span><strong>FAST DELIVERY</strong><small>In-game delivery when supported</small></span></div><div><b>♛</b><span><strong>PREMIUM CONTENT</strong><small>Upgrade your city experience</small></span></div><div><b>◈</b><span><strong>PLAYER SUPPORT</strong><small>We're here to help</small></span></div></section>
+
+    <section class="promo-wrap"><div class="promo"><div><span class="eyebrow">BLACKOUT EXCLUSIVE</span><h2>YOUR NEXT MOVE<br><em>STARTS HERE.</em></h2><p>Browse the departments and find the upgrade that fits your story.</p></div><div class="promo-mark">B<span>RP</span></div><a href="#departments" class="promo-arrow">↗</a></div></section>
+
+    <section class="section" id="departments">
+      <div class="section-heading"><div><span class="eyebrow">FIND YOUR ADVANTAGE</span><h2>SHOP BY <em>DEPARTMENT</em></h2></div><p>Choose your lane. Make it count.</p></div>
+      <div class="department-grid" id="department-grid"></div>
+    </section>
+
+    <section class="section catalog-section" id="catalog">
+      <div class="section-heading catalog-heading"><div><span class="eyebrow">THE BLACKOUT COLLECTION</span><h2><em>FEATURED</em> PACKAGES</h2></div><div class="catalog-tools"><label class="search-box">⌕ <input id="search" type="search" placeholder="Search packages..."></label><select id="category-filter" aria-label="Filter category"><option value="all">All departments</option></select></div></div>
+      <div class="product-grid" id="product-grid"></div>
+      <p class="empty-state" id="empty-state" hidden>No packages match your search.</p>
+    </section>
+
+    <section class="vip-banner" id="vip"><div class="vip-art"><span>♛</span><small>THE BLACKOUT STANDARD</small></div><div class="vip-copy"><span class="eyebrow">EARN YOUR PLACE</span><h2>NOT JUST A MEMBER.<br><em>PART OF THE LEGACY.</em></h2><p>Unlock exclusive perks and take your place among the city's elite.</p><a href="#catalog" class="primary-btn" data-filter-link="VIP Memberships">EXPLORE VIP <span>↗</span></a></div></section>
+
+    <section class="reward-section" id="rewards"><div class="reward-card"><div class="reward-icon">✧</div><div><span class="eyebrow">LOYALTY PROGRAM</span><h3>BLACKOUT REWARDS</h3><p>Check the store for current loyalty offers and promotions.</p></div></div><div class="reward-card reward-card-alt"><div class="reward-icon">♜</div><div><span class="eyebrow">NEED A HAND?</span><h3>WE'VE GOT YOU.</h3><p>Questions about an order? Reach out through our support channels.</p><a href="#support">GET SUPPORT ↗</a></div></div></section>
+  </main>
+
+  <footer id="support"><div class="footer-brand"><img src="assets/blackout-logo.webp" alt="BLACKOUT ROLEPLAY"><div><strong>BLACKOUT ROLEPLAY</strong><small>LOYALTY OVER EVERYTHING.</small></div></div><div class="footer-links"><a href="#departments">STORE</a><a href="#rewards">REWARDS</a><a href="https://discord.com/" target="_blank" rel="noreferrer">DISCORD SUPPORT ↗</a></div><p>© <span id="year"></span> BLACKOUT ROLEPLAY. All rights reserved. <small>FiveM is a trademark of Cfx.re. This store is not affiliated with Rockstar Games.</small></p></footer>
+
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="cart-drawer" id="cart-drawer" aria-label="Shopping cart" aria-hidden="true"><div class="drawer-head"><div><span class="eyebrow">YOUR SELECTION</span><h2>YOUR CART <em id="drawer-count">(0)</em></h2></div><button id="close-cart" aria-label="Close cart">×</button></div><div class="cart-items" id="cart-items"></div><div class="cart-footer"><div class="cart-total"><span>ESTIMATED TOTAL</span><strong id="cart-total">$0.00</strong></div><button class="primary-btn checkout-btn" id="checkout">PROCEED TO CHECKOUT <span>↗</span></button><p>Secure payment processing by Tebex.</p></div></aside>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="config.js"></script><script src="app.js"></script>
+</body>
+</html>
