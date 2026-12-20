@@ -100,29 +100,50 @@
   function closeCart() { $('#cart-drawer').classList.remove('open'); $('#drawer-backdrop').classList.remove('show'); $('#cart-drawer').setAttribute('aria-hidden','true'); document.body.classList.remove('locked'); }
   let toastTimer; function toast(message) { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2600); }
 
+  const tebexBase = () => `https://headless.tebex.io/api/accounts/${encodeURIComponent((config.tebexPublicToken || '').trim())}`;
+  const storeUrl = () => location.origin + location.pathname;
+  async function tebexJson(url, body) {
+    const options = body ? { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { headers: { 'Accept': 'application/json' } };
+    const res = await fetch(url, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || data.title || 'Tebex request failed.');
+    return data.data || data;
+  }
+  function resetCheckoutButton() { const btn=$('#checkout'); btn.disabled = cart.size === 0; btn.innerHTML='PROCEED TO CHECKOUT <span>↗</span>'; }
+
+  // Step 1: a FiveM store needs the buyer's Cfx.re login before packages can go in the basket,
+  // so create the basket, keep the cart, and send the buyer to log in.
   async function checkout() {
     const token = (config.tebexPublicToken || '').trim();
     if (!token || token === 'ADD_YOUR_TEBEX_PUBLIC_TOKEN') { toast('Store preview: add your Tebex public token and package IDs in config.js to enable checkout.'); return; }
     const entries = [...cart.entries()];
     const missing = entries.filter(([i]) => !String(products[i].id || '').trim());
-    if (missing.length) { toast('Some selected products still need their Tebex package IDs in config.js.'); return; }
+    if (missing.length) { toast(`${missing.map(([i]) => products[i].name).join(', ')} cannot be bought online yet.`); return; }
     const btn=$('#checkout'); btn.disabled=true; btn.innerHTML='CONNECTING TO TEBEX…';
     try {
-      const base=`https://headless.tebex.io/api/accounts/${encodeURIComponent(token)}`;
-      const create=await fetch(`${base}/baskets`,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({complete_url:location.origin+'/?checkout=complete',cancel_url:location.href,complete_auto_redirect:true})});
-      const basketData=await create.json(); if(!create.ok) throw new Error(basketData.detail || basketData.title || 'Could not create Tebex basket.');
-      const basket=basketData.data || basketData; const ident=basket.ident || basket.id;
-      if(!ident) throw new Error('Tebex did not return a basket identifier.');
-      for (const [i,qty] of entries) {
-        const response=await fetch(`https://headless.tebex.io/api/baskets/${encodeURIComponent(ident)}/packages`,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},body:JSON.stringify({package_id:String(products[i].id),quantity:qty})});
-        if(!response.ok) { const err=await response.json().catch(()=>({})); throw new Error(err.detail || `Could not add ${products[i].name} to the Tebex basket.`); }
-      }
-      const basketResponse=await fetch(`${base}/baskets/${encodeURIComponent(ident)}`,{headers:{'Accept':'application/json'}});
-      const finalData=await basketResponse.json(); const finalBasket=finalData.data || finalData;
-      const checkoutUrl=finalBasket.links?.checkout || basket.links?.checkout;
-      if(!checkoutUrl) throw new Error('Tebex basket created, but no checkout link was returned.');
-      location.assign(checkoutUrl);
-    } catch(error) { toast(error.message || 'Checkout failed. Please try again.'); btn.disabled=false; btn.innerHTML='PROCEED TO CHECKOUT <span>↗</span>'; }
+      const basket = await tebexJson(`${tebexBase()}/baskets`, { complete_url: storeUrl() + '?checkout=complete', cancel_url: storeUrl(), complete_auto_redirect: true });
+      const ident = basket.ident;
+      if (!ident) throw new Error('Tebex did not return a basket identifier.');
+      localStorage.setItem('blackout_basket', JSON.stringify({ ident, items: entries.map(([i, qty]) => [String(products[i].id), qty]) }));
+      const links = await tebexJson(`${tebexBase()}/baskets/${encodeURIComponent(ident)}/auth?returnUrl=${encodeURIComponent(storeUrl() + '?basket=' + ident)}`);
+      const login = Array.isArray(links) ? links[0] : null;
+      if (!login || !login.url) throw new Error('Tebex did not return a FiveM login link.');
+      location.assign(login.url);
+    } catch(error) { toast(error.message || 'Checkout failed. Please try again.'); resetCheckoutButton(); }
+  }
+
+  // Step 2: back from the Cfx.re login, put the saved cart in the basket and go to the Tebex checkout.
+  async function finishCheckout(ident) {
+    const saved = JSON.parse(localStorage.getItem('blackout_basket') || 'null');
+    localStorage.removeItem('blackout_basket'); // never add the same cart twice on a reload
+    if (!saved || saved.ident !== ident) { toast('Your checkout expired. Please add the packages again.'); return; }
+    toast('Logged in. Preparing your checkout…');
+    try {
+      for (const [package_id, quantity] of saved.items) await tebexJson(`https://headless.tebex.io/api/baskets/${encodeURIComponent(ident)}/packages`, { package_id, quantity });
+      const basket = await tebexJson(`${tebexBase()}/baskets/${encodeURIComponent(ident)}`);
+      if (!basket.links || !basket.links.checkout) throw new Error('Tebex basket created, but no checkout link was returned.');
+      location.assign(basket.links.checkout);
+    } catch(error) { toast(error.message || 'Checkout failed. Please try again.'); }
   }
 
   $('#open-cart').addEventListener('click',openCart); $('#close-cart').addEventListener('click',closeCart); $('#drawer-backdrop').addEventListener('click',closeCart);
@@ -132,4 +153,5 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCart();});
   $('#year').textContent=new Date().getFullYear(); renderDepartments(); renderProducts(); renderCart();
   if(new URLSearchParams(location.search).get('checkout')==='complete') toast('Thanks for supporting BLACKOUT ROLEPLAY!');
+  const returningBasket = new URLSearchParams(location.search).get('basket'); if (returningBasket) finishCheckout(returningBasket);
 })();
