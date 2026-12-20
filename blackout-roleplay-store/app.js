@@ -1,9 +1,9 @@
 (() => {
   const config = window.BLACKOUT_CONFIG || {};
-  const products = config.products || [];
+  let products = config.products || [];
   const displayText = (value) => String(value ?? '').replace(/CTRP Coins/g, 'BRP Coins');
   const normalizeCategory = (category) => displayText(category || 'Other');
-  const categories = [...new Set(products.map(p => normalizeCategory(p.category)))];
+  let categories = [];
   const cart = new Map();
   const $ = (s) => document.querySelector(s);
   const money = (n) => new Intl.NumberFormat('en-US', { style: 'currency', currency: config.currency || 'USD' }).format(n);
@@ -42,7 +42,7 @@
       if (!items.length) return '';
       const cards = items.map(p => `
         <article class="product-card">
-          <div class="product-art art-${slug(p.category)}">
+          <div class="product-art art-${slug(p.category)}${p.image ? ' has-image' : ''}">${p.image ? `<img src="${p.image}" alt="${p.name}" loading="lazy">` : ''}
             <span class="art-watermark">${p.category.split(' ').map(w => w[0]).join('').slice(0,3)}</span>
             <span class="product-tag">${p.tag || 'BLACKOUT'}</span>
             <div class="art-title">${p.name}</div>
@@ -56,7 +56,7 @@
             </div>
             <div class="product-buy">
               <strong>${money(p.price)}${p.recurring ? '<small>/MO</small>' : ''}</strong>
-              <button class="add-btn" data-index="${p.index}">ADD <span>＋</span></button>
+              ${p.id ? `<button class="add-btn" data-index="${p.index}">ADD <span>＋</span></button>` : '<button class="add-btn" disabled>SOON</button>'}
             </div>
           </div>
         </article>
@@ -91,7 +91,7 @@
     const count = [...cart.values()].reduce((a,b)=>a+b,0);
     const total = [...cart.entries()].reduce((sum,[i,qty])=>sum + products[i].price*qty,0);
     $('#cart-count').textContent = count; $('#drawer-count').textContent = `(${count})`; $('#cart-total').textContent = money(total);
-    $('#cart-items').innerHTML = cart.size ? [...cart.entries()].map(([i,qty]) => { const p=products[i]; return `<div class="cart-line"><div class="cart-line-icon">${deptIcons[normalizeCategory(p.category)] || '✦'}</div><div class="cart-line-copy"><strong>${p.name}</strong><small>${normalizeCategory(p.category)} · Qty ${qty}</small><button data-remove="${i}">REMOVE</button></div><b>${money(p.price*qty)}</b></div>`; }).join('') : '<div class="cart-empty"><span>◈</span><h3>YOUR CART IS EMPTY</h3><p>Your next move is waiting.</p><button id="browse-store">BROWSE THE STORE ↗</button></div>';
+    $('#cart-items').innerHTML = cart.size ? [...cart.entries()].map(([i,qty]) => { const p=products[i]; return `<div class="cart-line"><div class="cart-line-icon">${p.image ? `<img src="${p.image}" alt="">` : (deptIcons[normalizeCategory(p.category)] || '✦')}</div><div class="cart-line-copy"><strong>${p.name}</strong><small>${normalizeCategory(p.category)} · Qty ${qty}</small><button data-remove="${i}">REMOVE</button></div><b>${money(p.price*qty)}</b></div>`; }).join('') : '<div class="cart-empty"><span>◈</span><h3>YOUR CART IS EMPTY</h3><p>Your next move is waiting.</p><button id="browse-store">BROWSE THE STORE ↗</button></div>';
     document.querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>removeFromCart(Number(b.dataset.remove))));
     const browse = $('#browse-store'); if (browse) browse.addEventListener('click', closeCart);
     $('#checkout').disabled = count === 0;
@@ -110,6 +110,32 @@
     return data.data || data;
   }
   function resetCheckoutButton() { const btn=$('#checkout'); btn.disabled = cart.size === 0; btn.innerHTML='PROCEED TO CHECKOUT <span>↗</span>'; }
+
+  // Tebex is the source of truth: live price + image for every product, packages added in Tebex appear here
+  // on their own, and packages deleted in Tebex disappear. Products with no Tebex ID yet show as SOON.
+  const plainText = (html) => new DOMParser().parseFromString(html || '', 'text/html').body.textContent.trim();
+  async function syncTebex() {
+    const token = (config.tebexPublicToken || '').trim();
+    if (!token || token === 'ADD_YOUR_TEBEX_PUBLIC_TOKEN') return;
+    try {
+      const tebexCategories = await tebexJson(`${tebexBase()}/categories?includePackages=1`);
+      const byId = new Map(products.filter(p => p.id).map(p => [String(p.id), p]));
+      const live = new Set();
+      for (const cat of tebexCategories) {
+        const packages = cat.packages || [];
+        const known = packages.map(pkg => byId.get(String(pkg.id))).find(Boolean);
+        const siteCategory = known ? known.category : cat.name;
+        for (const pkg of packages) {
+          live.add(String(pkg.id));
+          const product = byId.get(String(pkg.id));
+          const fresh = { price: Number(pkg.total_price), image: pkg.image || (product && product.image) || '' };
+          if (product) Object.assign(product, fresh);
+          else products.push({ id: String(pkg.id), name: pkg.name, category: siteCategory, tag: 'NEW', description: plainText(pkg.description), ...fresh });
+        }
+      }
+      products = products.filter(p => !p.id || live.has(String(p.id)));
+    } catch (error) { console.warn('Tebex sync failed, showing the prices saved in config.js', error); }
+  }
 
   // Step 1: a FiveM store needs the buyer's Cfx.re login before packages can go in the basket,
   // so create the basket, keep the cart, and send the buyer to log in.
@@ -151,7 +177,7 @@
   $('#category-filter').addEventListener('change',e=>{activeCategory=e.target.value;renderProducts();});
   document.querySelectorAll('[data-filter-link]').forEach(a=>a.addEventListener('click',()=>{activeCategory=a.dataset.filterLink; $('#category-filter').value=activeCategory;}));
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeCart();});
-  $('#year').textContent=new Date().getFullYear(); renderDepartments(); renderProducts(); renderCart();
+  $('#year').textContent=new Date().getFullYear(); syncTebex().finally(() => { categories = [...new Set(products.map(p => normalizeCategory(p.category)))]; renderDepartments(); renderProducts(); renderCart(); });
   if(new URLSearchParams(location.search).get('checkout')==='complete') toast('Thanks for supporting BLACKOUT ROLEPLAY!');
   const returningBasket = new URLSearchParams(location.search).get('basket'); if (returningBasket) finishCheckout(returningBasket);
 })();
