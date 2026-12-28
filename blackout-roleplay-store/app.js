@@ -15,10 +15,17 @@
     'Clothing Imports': 'Custom clothing & textures', 'Gang Packages': 'Build your crew', 'Warehouses': 'Warehouse options',
     'Personal Services': 'Personal upgrades', 'Unban Packages': 'Account services'
   };
+  const deptBlurbs = {
+    'BRP Coins': 'Coin packs from 100 to 12,000 BRP Coins.', 'VIP Memberships': 'Five tiers, from Bronze to Diamond.',
+    'Vehicle Imports': '1 of 1 imports, gang cars and liveries.', 'Clothing Imports': 'Custom clothing and chain imports.',
+    'Gang Packages': 'Pick the tier that fits your crew.', 'Warehouses': 'Three sizes for your operation.',
+    'Personal Services': 'Money wash and your own gang business.', 'Unban Packages': 'Discord and server unban requests.'
+  };
+  const deptImages = { 'BRP Coins':'brp_coins', 'VIP Memberships':'vip_memberships', 'Vehicle Imports':'vehicle_imports', 'Clothing Imports':'clothing_imports', 'Gang Packages':'gang_packages', 'Warehouses':'warehouses', 'Personal Services':'personal_services', 'Unban Packages':'unban_packages' };
   const deptIcons = { 'BRP Coins':'◈', 'VIP Memberships':'♛', 'Vehicle Imports':'⌁', 'Clothing Imports':'✦', 'Gang Packages':'⚑', 'Warehouses':'▦', 'Personal Services':'✧', 'Unban Packages':'⬡' };
 
   function renderDepartments() {
-    $('#department-grid').innerHTML = categories.map((cat, i) => `<button class="department-card dept-${i % 8}" data-category="${cat}"><span class="dept-number">0${i+1}</span><span class="dept-icon">${deptIcons[cat] || '✦'}</span><span class="dept-copy"><small>${(deptDescriptions[cat] || 'BLACKOUT STORE').toUpperCase()}</small><strong>${cat}</strong><em>EXPLORE DEPARTMENT ↗</em></span></button>`).join('');
+    $('#department-grid').innerHTML = categories.map((cat, i) => `<button class="department-card dept-${i % 8}" data-category="${cat}">${deptImages[cat] ? `<img class="dept-image" src="assets/categories/${deptImages[cat]}.webp" alt="">` : `<span class="dept-icon">${deptIcons[cat] || '✦'}</span>`}<span class="dept-copy"><small>${(deptDescriptions[cat] || 'BLACKOUT STORE').toUpperCase()}</small><strong>${cat}</strong><em>${deptBlurbs[cat] || 'Explore this department.'}</em></span></button>`).join('');
     $('#category-filter').innerHTML += categories.map(c => `<option value="${c}">${c}</option>`).join('');
     document.querySelectorAll('.department-card').forEach(btn => btn.addEventListener('click', () => { activeCategory = btn.dataset.category; $('#category-filter').value = activeCategory; $('#catalog').scrollIntoView({behavior:'smooth'}); renderProducts(); }));
   }
